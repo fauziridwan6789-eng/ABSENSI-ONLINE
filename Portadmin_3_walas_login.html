@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Admin Penuh Warna • Absensi & Edit Walas (NIP)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-fuchsia-100 via-sky-100 to-amber-100 text-slate-800 antialiased pb-14">
+
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Preview Foto -->
+    <div id="adminModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border-2 border-indigo-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 id="adminModalTitle" class="text-base font-extrabold text-slate-900">Detail</h3>
+                <button onclick="closeAdminModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 flex items-center justify-center transition">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <div id="adminModalBody" class="text-xs sm:text-sm text-slate-700 space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN ADMIN ==================== -->
+    <div id="adminLoginView" class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-white bg-white">
+            <div class="bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 p-6 text-white">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-wider">
+                        <i class="fas fa-crown mr-1"></i> Admin Control
+                    </span>
+                    <span class="text-[11px] font-mono bg-black/20 px-2.5 py-1 rounded-lg">v2.6 NIP</span>
+                </div>
+                <h1 class="text-2xl font-black tracking-tight">Portal Admin Sekolah</h1>
+                <p class="text-xs text-white/90 mt-1">Kelola absensi selfie, geofencing, kalender pendidikan, pengumuman dadakan & edit Walas (NIP).</p>
+            </div>
+
+            <form id="adminLoginForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">Username Admin</label>
+                    <input type="text" id="adminUser" value="admin" required
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 outline-none text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold text-slate-600 uppercase mb-1">PIN / Password Admin</label>
+                    <input type="password" id="adminPass" placeholder="Default: admin123" required
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-fuchsia-500 outline-none text-sm font-semibold">
+                </div>
+                <button type="submit"
+                    class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 hover:opacity-95 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fas fa-right-to-bracket"></i>
+                    <span>Masuk Dashboard Admin</span>
+                </button>
+                <p class="text-[11px] text-center text-slate-500">
+                    PIN bawaan: <span class="font-mono font-bold text-indigo-600">admin123</span>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD ADMIN ==================== -->
+    <div id="adminDashboardView" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-4 space-y-5">
+        <header class="rounded-3xl bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 text-white p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-2xl shadow-inner">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 id="headerSchoolName" class="text-xl sm:text-2xl font-black tracking-tight">SMA Negeri 1 Cibuaya</h1>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-300 text-slate-950 text-[10px] font-black uppercase">
+                            <i class="fas fa-location-dot mr-1"></i>Geofencing Aktif
+                        </span>
+                    </div>
+                    <p class="text-xs text-white/90 mt-0.5">Sinkronisasi langsung dengan <span class="font-mono font-bold">portsiswa_warna_walas-v4.html</span> • Login Walas dengan NIP</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="syncAllNow()" class="px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-extrabold flex items-center gap-1.5 transition">
+                    <i class="fas fa-rotate"></i> Refresh
+                </button>
+                <a href="portsiswa_warna_walas-v4.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 transition shadow">
+                    <i class="fas fa-up-right-from-square"></i> Buka Portal Siswa
+                </a>
+                <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-slate-950/35 hover:bg-slate-950/55 text-xs font-extrabold flex items-center gap-1.5 transition">
+                    <i class="fas fa-right-from-bracket"></i> Keluar
+                </button>
+            </div>
+        </header>
+
+        <!-- Kartu Statistik -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-4 shadow-md">
+                <div class="text-[10px] font-extrabold uppercase opacity-90">Hadir Masuk</div>
+                <div id="statMasuk" class="text-2xl font-black mt-1">0</div>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 p-4 shadow-md">
+                <div class="text-[10px] font-extrabold uppercase opacity-85">Terlambat</div>
+                <div id="statTerlambat" class="text-2xl font-black mt-1">0</div>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white p-4 shadow-md">
+                <div class="text-[10px] font-extrabold uppercase opacity-90">Absen Pulang</div>
+                <div id="statPulang" class="text-2xl font-black mt-1">0</div>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 text-white p-4 shadow-md">
+                <div class="text-[10px] font-extrabold uppercase opacity-90">Izin / Sakit</div>
+                <div id="statIzin" class="text-2xl font-black mt-1">0</div>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white p-4 shadow-md">
+                <div class="text-[10px] font-extrabold uppercase opacity-90">Total Siswa</div>
+                <div id="statSiswa" class="text-2xl font-black mt-1">0</div>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-lime-400 to-emerald-500 text-slate-950 p-4 shadow-md">
+                <div class="text-[10px] font-extrabold uppercase opacity-85">Kelas Walas</div>
+                <div id="statWalas" class="text-2xl font-black mt-1">0</div>
+            </div>
+        </section>
+
+        <!-- Navigasi Tab -->
+        <nav class="flex flex-wrap gap-2 bg-white/80 p-2 rounded-2xl border-2 border-white shadow-md">
+            <button onclick="switchAdminTab('rekap')" id="tabRekap" class="admin-tab px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow">
+                <i class="fas fa-clipboard-list"></i> Rekap Absensi
+            </button>
+            <button onclick="switchAdminTab('walas')" id="tabWalas" class="admin-tab px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-slate-700 hover:bg-slate-100">
+                <i class="fas fa-chalkboard-user"></i> Wali Kelas (NIP)
+            </button>
+            <button onclick="switchAdminTab('siswa')" id="tabSiswa" class="admin-tab px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-slate-700 hover:bg-slate-100">
+                <i class="fas fa-users"></i> Siswa & Device Lock
+            </button>
+        </nav>
+
+        <!-- TAB 1: REKAP ABSENSI -->
+        <section id="panelRekap" class="glass-card rounded-3xl p-5 border-2 border-white shadow-xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-black text-slate-900">Rekap Kehadiran & Izin Selfie</h2>
+                <button onclick="exportRecordsCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                    <i class="fas fa-file-csv mr-1"></i> Export CSV
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input type="date" id="filterDate" onchange="renderRecordsTable()" class="px-3 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-200 text-xs font-bold">
+                <select id="filterClass" onchange="renderRecordsTable()" class="px-3 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-200 text-xs font-bold">
+                    <option value="">Semua Kelas</option>
+                </select>
+                <input type="text" id="filterQuery" oninput="renderRecordsTable()" placeholder="Cari NISN / Nama..." class="px-3 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-200 text-xs font-semibold">
+            </div>
+            <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-indigo-50 text-slate-700 font-extrabold uppercase text-[10px]">
+                        <tr>
+                            <th class="p-3">Foto</th>
+                            <th class="p-3">Siswa</th>
+                            <th class="p-3">Kelas</th>
+                            <th class="p-3">Waktu</th>
+                            <th class="p-3">Jenis & Status</th>
+                            <th class="p-3">Jarak / Ket</th>
+                            <th class="p-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: WALI KELAS (NIP) -->
+        <section id="panelWalas" class="hidden glass-card rounded-3xl p-5 border-2 border-white shadow-xl space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200/80 pb-4">
+                <div>
+                    <h2 class="text-base font-black text-slate-900">Manajemen Wali Kelas (Login Menggunakan NIP)</h2>
+                    <p class="text-xs text-slate-500 mt-1">Atur nama, No. WA (<span class="font-mono">628...</span>), <b>NIP Wali Kelas</b> & <b>PIN</b> per kelas.</p>
+                </div>
+                <button onclick="saveAllWalas()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white text-xs font-black shadow-lg flex items-center gap-2">
+                    <i class="fas fa-floppy-disk"></i> Simpan Semua Walas
+                </button>
+            </div>
+
+            <form id="addWalasForm" class="rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border-2 border-emerald-200 p-4 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-800 uppercase mb-1">Nama Kelas</label>
+                    <input type="text" id="newWalasClass" placeholder="Contoh: X IPA 3" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-emerald-300 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-800 uppercase mb-1">Nama Wali Kelas</label>
+                    <input type="text" id="newWalasName" placeholder="Ibu Nuraini, S.Pd" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-emerald-300 text-xs font-semibold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-800 uppercase mb-1">No. WA (628...)</label>
+                    <input type="text" id="newWalasPhone" placeholder="6281234567899" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-emerald-300 text-xs font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-800 uppercase mb-1">NIP Wali Kelas</label>
+                    <input type="text" id="newWalasNip" placeholder="198001012005011001" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-emerald-300 text-xs font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-800 uppercase mb-1">PIN Walas</label>
+                    <input type="text" id="newWalasPin" value="123456" minlength="4" maxlength="12" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-emerald-300 text-xs font-mono font-bold">
+                </div>
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition flex items-center justify-center gap-1.5">
+                    <i class="fas fa-plus"></i> Tambah Walas
+                </button>
+            </form>
+
+            <div id="walasCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </section>
+
+        <!-- TAB 3: SISWA & DEVICE LOCK -->
+        <section id="panelSiswa" class="hidden glass-card rounded-3xl p-5 border-2 border-white shadow-xl space-y-5">
+            <h2 class="text-base font-black text-slate-900">Manajemen Siswa & Device Lock</h2>
+            <form id="addStudentForm" class="rounded-2xl bg-gradient-to-r from-fuchsia-50 to-indigo-50 border-2 border-fuchsia-200 p-4 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
+                <input type="text" id="stuNisn" placeholder="NISN (0081009)" required class="px-3 py-2.5 rounded-xl bg-white border border-fuchsia-300 text-xs font-mono font-bold">
+                <input type="text" id="stuName" placeholder="Nama Lengkap" required class="px-3 py-2.5 rounded-xl bg-white border border-fuchsia-300 text-xs font-semibold">
+                <input type="text" id="stuClass" placeholder="Kelas (X IPA 2)" required class="px-3 py-2.5 rounded-xl bg-white border border-fuchsia-300 text-xs font-bold">
+                <input type="text" id="stuPin" value="123456" placeholder="PIN" required class="px-3 py-2.5 rounded-xl bg-white border border-fuchsia-300 text-xs font-mono font-bold">
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-black">
+                    <i class="fas fa-user-plus mr-1"></i> Tambah
+                </button>
+            </form>
+            <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-fuchsia-50 text-fuchsia-950 font-extrabold uppercase text-[10px]">
+                        <tr>
+                            <th class="p-3">NISN</th>
+                            <th class="p-3">Nama Siswa</th>
+                            <th class="p-3">Kelas</th>
+                            <th class="p-3">PIN</th>
+                            <th class="p-3">Device ID</th>
+                            <th class="p-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const DEFAULT_SETTINGS = {
+            schoolName: "SMA Negeri 1 Cibuaya",
+            latitude: -6.0342601,
+            longitude: 107.33959221,
+            radiusMeters: 100,
+            geofencingEnabled: true,
+            monThuIn: "06:30",
+            monThuOut: "15:00",
+            friIn: "06:30",
+            friOut: "11:30"
+        };
+
+        const DEFAULT_WALI_KELAS = {
+            "X IPA 1": { name: "Bpk. H. Ahmad Fauzi, S.Pd", phone: "6281234567890", nip: "198001012005011001", pin: "123456" },
+            "X IPA 2": { name: "Ibu Siti Aminah, S.Pd", phone: "6281234567891", nip: "198102022006022002", pin: "123456" },
+            "XI IPA 1": { name: "Bpk. Dedi Kurniawan, M.Pd", phone: "6281234567892", nip: "198203032007031003", pin: "123456" },
+            "XI IPS 1": { name: "Ibu Ratna Sari, S.Pd", phone: "6281234567893", nip: "198304042008042004", pin: "123456" },
+            "XII IPA 1": { name: "Bpk. Drs. Hendra Wijaya", phone: "6281234567894", nip: "198405052009051005", pin: "123456" },
+            "XII IPS 1": { name: "Ibu Dewi Lestari, S.Pd", phone: "6281234567895", nip: "198506062010062006", pin: "123456" }
+        };
+
+        const DEFAULT_STUDENTS = [
+            { nisn: "0081001", name: "Ahmad Rizky Pratama", className: "X IPA 1", pin: "123456", deviceId: "" },
+            { nisn: "0081002", name: "Siti Nurhaliza Putri", className: "X IPA 1", pin: "123456", deviceId: "" },
+            { nisn: "0081003", name: "Budi Santoso", className: "X IPA 2", pin: "123456", deviceId: "" },
+            { nisn: "0072001", name: "Nadia Kartika Sari", className: "XI IPA 1", pin: "123456", deviceId: "" },
+            { nisn: "0072002", name: "Dimas Anggara", className: "XI IPS 1", pin: "123456", deviceId: "" },
+            { nisn: "0063001", name: "Rani Permata", className: "XII IPA 1", pin: "123456", deviceId: "" },
+            { nisn: "0063002", name: "Fajar Nugroho", className: "XII IPS 1", pin: "123456", deviceId: "" }
+        ];
+
+        let state = {
+            settings: { ...DEFAULT_SETTINGS },
+            waliKelas: { ...DEFAULT_WALI_KELAS },
+            students: [...DEFAULT_STUDENTS],
+            records: []
+        };
+
+        function normalizeWalasMap(mapObj) {
+            const normalized = {};
+            Object.entries(mapObj || {}).forEach(([cls, w]) => {
+                const defaultNip = (DEFAULT_WALI_KELAS[cls] && DEFAULT_WALI_KELAS[cls].nip) || '';
+                normalized[cls] = {
+                    name: w?.name || `Walas ${cls}`,
+                    phone: String(w?.phone || '').replace(/\D/g, ''),
+                    nip: String(w?.nip || w?.username || defaultNip).trim(),
+                    pin: String(w?.pin || '123456').trim()
+                };
+            });
+            return normalized;
+        }
+
+        function getTodayLocal() {
+            const now = new Date();
+            return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
+
+        function loadState() {
+            const s = localStorage.getItem('absensi_settings');
+            const w = localStorage.getItem('absensi_wali_kelas');
+            const st = localStorage.getItem('absensi_students');
+            const r = localStorage.getItem('absensi_records');
+            state.settings = s ? { ...DEFAULT_SETTINGS, ...JSON.parse(s) } : { ...DEFAULT_SETTINGS };
+            state.waliKelas = normalizeWalasMap(w ? { ...DEFAULT_WALI_KELAS, ...JSON.parse(w) } : { ...DEFAULT_WALI_KELAS });
+            state.students = st ? JSON.parse(st) : [...DEFAULT_STUDENTS];
+            state.records = r ? JSON.parse(r) : [];
+        }
+
+        function showToast(msg, type = 'success') {
+            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-indigo-600 text-white' };
+            const el = document.createElement('div');
+            el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-extrabold flex items-center gap-2`;
+            el.innerHTML = `<i class="fas fa-circle-check"></i><span>${msg}</span>`;
+            document.getElementById('toastContainer').appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('adminUser').value.trim();
+            const p = document.getElementById('adminPass').value.trim();
+            if (u === 'admin' && p === 'admin123') {
+                sessionStorage.setItem('admin_logged_in', '1');
+                showDashboard();
+            } else {
+                showToast('Username atau password admin salah!', 'error');
+            }
+        });
+
+        function showDashboard() {
+            document.getElementById('adminLoginView').classList.add('hidden');
+            document.getElementById('adminDashboardView').classList.remove('hidden');
+            loadState();
+            if (!document.getElementById('filterDate').value) document.getElementById('filterDate').value = getTodayLocal();
+            renderAll();
+        }
+
+        window.logoutAdmin = function() {
+            sessionStorage.removeItem('admin_logged_in');
+            document.getElementById('adminDashboardView').classList.add('hidden');
+            document.getElementById('adminLoginView').classList.remove('hidden');
+        };
+
+        window.syncAllNow = function() { loadState(); renderAll(); showToast('Data tersinkronisasi!', 'info'); };
+
+        window.switchAdminTab = function(tab) {
+            ['rekap', 'walas', 'siswa'].forEach(p => {
+                document.getElementById('panel' + p[0].toUpperCase() + p.slice(1)).classList.toggle('hidden', p !== tab);
+                const btn = document.getElementById('tab' + p[0].toUpperCase() + p.slice(1));
+                btn.className = p === tab ? 'admin-tab px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow' : 'admin-tab px-4 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-slate-700 hover:bg-slate-100';
+            });
+        };
+
+        function renderAll() {
+            document.getElementById('headerSchoolName').textContent = state.settings.schoolName;
+            const classes = Array.from(new Set([...Object.keys(state.waliKelas), ...state.students.map(s => s.className)])).sort();
+            document.getElementById('filterClass').innerHTML = '<option value="">Semua Kelas</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+            const today = getTodayLocal();
+            const todayRecs = state.records.filter(r => r.date === today);
+            document.getElementById('statMasuk').textContent = todayRecs.filter(r => r.type === 'MASUK').length;
+            document.getElementById('statTerlambat').textContent = todayRecs.filter(r => r.status === 'TERLAMBAT').length;
+            document.getElementById('statPulang').textContent = todayRecs.filter(r => r.type === 'PULANG').length;
+            document.getElementById('statIzin').textContent = todayRecs.filter(r => r.type === 'IZIN').length;
+            document.getElementById('statSiswa').textContent = state.students.length;
+            document.getElementById('statWalas').textContent = Object.keys(state.waliKelas).length;
+            renderRecordsTable();
+            renderWalasCards();
+            renderStudentsTable();
+        }
+
+        window.renderRecordsTable = function() {
+            const d = document.getElementById('filterDate').value;
+            const c = document.getElementById('filterClass').value;
+            const q = document.getElementById('filterQuery').value.trim().toLowerCase();
+            const list = state.records.filter(r => (!d || r.date === d) && (!c || r.className === c) && (!q || (r.studentName || '').toLowerCase().includes(q) || (r.nisn || '').includes(q)));
+            const tbody = document.getElementById('recordsTableBody');
+            if (!list.length) { tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data sesuai filter.</td></tr>'; return; }
+            tbody.innerHTML = list.map(r => `
+                <tr class="hover:bg-indigo-50/40">
+                    <td class="p-3">${r.photo ? `<img src="${r.photo}" onclick="previewRecord('${r.id}')" class="w-14 h-10 rounded-lg object-cover cursor-pointer border">` : '<span class="text-slate-400 text-[10px]">Izin</span>'}</td>
+                    <td class="p-3"><div class="font-extrabold">${r.studentName}</div><div class="text-[10px] font-mono text-slate-500">${r.nisn}</div></td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${r.className}</span></td>
+                    <td class="p-3 font-mono font-bold">${r.date} ${r.time}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">${r.type} • ${r.status}</span></td>
+                    <td class="p-3 text-[11px]">${r.type === 'IZIN' ? r.reason : r.distance + 'm'}</td>
+                    <td class="p-3 text-right"><button onclick="deleteRecord('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold"><i class="fas fa-trash"></i></button></td>
+                </tr>`).join('');
+        };
+
+        window.previewRecord = function(id) {
+            const r = state.records.find(x => x.id === id); if (!r) return;
+            document.getElementById('adminModalTitle').textContent = `${r.studentName} (${r.type})`;
+            document.getElementById('adminModalBody').innerHTML = `<img src="${r.photo}" class="w-full rounded-2xl border">`;
+            const m = document.getElementById('adminModal'); m.classList.remove('hidden'); m.classList.add('flex');
+        };
+        window.closeAdminModal = function() { const m = document.getElementById('adminModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+        window.deleteRecord = function(id) { state.records = state.records.filter(r => r.id !== id); localStorage.setItem('absensi_records', JSON.stringify(state.records)); renderAll(); showToast('Catatan dihapus', 'info'); };
+
+        // Wali Kelas (NIP)
+        function renderWalasCards() {
+            const grid = document.getElementById('walasCardsGrid');
+            const classes = Object.keys(state.waliKelas).sort();
+            const grads = ['from-emerald-50 to-teal-50 border-emerald-200', 'from-sky-50 to-indigo-50 border-sky-200', 'from-amber-50 to-yellow-50 border-amber-200', 'from-fuchsia-50 to-pink-50 border-fuchsia-200'];
+            grid.innerHTML = classes.map((cls, i) => {
+                const w = state.waliKelas[cls];
+                const safeCls = cls.replace(/"/g, '&quot;');
+                return `
+                <div class="rounded-2xl bg-gradient-to-br ${grads[i % grads.length]} border-2 p-4 space-y-2.5 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-black">${cls}</span>
+                        <button onclick="deleteWalas('${cls.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold"><i class="fas fa-trash"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-0.5">Nama Wali Kelas</label>
+                        <input type="text" data-walas-name="${safeCls}" value="${(w.name || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-0.5">No. WA (628...)</label>
+                        <input type="text" data-walas-phone="${safeCls}" value="${w.phone || ''}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono font-bold">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-0.5">NIP Wali Kelas</label>
+                            <input type="text" data-walas-nip="${safeCls}" value="${(w.nip || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-0.5">PIN</label>
+                            <input type="text" data-walas-pin="${safeCls}" value="${(w.pin || '123456').replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('addWalasForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cls = document.getElementById('newWalasClass').value.trim();
+            const name = document.getElementById('newWalasName').value.trim();
+            const phone = document.getElementById('newWalasPhone').value.trim().replace(/\D/g, '');
+            const nip = document.getElementById('newWalasNip').value.trim();
+            const pin = document.getElementById('newWalasPin').value.trim() || '123456';
+            if (!cls || !name || !phone || !nip) return;
+            const dup = Object.entries(state.waliKelas).some(([k, v]) => k !== cls && v.nip === nip);
+            if (dup) { showToast(`NIP "${nip}" sudah dipakai kelas lain!`, 'error'); return; }
+            state.waliKelas[cls] = { name, phone, nip, pin };
+            localStorage.setItem('absensi_wali_kelas', JSON.stringify(state.waliKelas));
+            document.getElementById('addWalasForm').reset();
+            document.getElementById('newWalasPin').value = '123456';
+            renderAll();
+            showToast(`Walas kelas ${cls} ditambahkan!`, 'success');
+        });
+
+        window.saveAllWalas = function() {
+            const updated = {};
+            const usedNips = new Set();
+            let err = false;
+            document.querySelectorAll('[data-walas-name]').forEach(inp => {
+                const cls = inp.getAttribute('data-walas-name');
+                const phone = document.querySelector(`[data-walas-phone="${CSS.escape(cls)}"]`).value.replace(/\D/g, '');
+                const nip = document.querySelector(`[data-walas-nip="${CSS.escape(cls)}"]`).value.trim();
+                const pin = document.querySelector(`[data-walas-pin="${CSS.escape(cls)}"]`).value.trim();
+                if (!nip || pin.length < 4) { showToast(`Kelas ${cls}: NIP wajib diisi & PIN min. 4 karakter!`, 'error'); err = true; return; }
+                if (usedNips.has(nip)) { showToast(`NIP duplikat ditemukan: ${nip}`, 'error'); err = true; return; }
+                usedNips.add(nip);
+                updated[cls] = { name: inp.value.trim(), phone, nip, pin };
+            });
+            if (err) return;
+            state.waliKelas = { ...state.waliKelas, ...updated };
+            localStorage.setItem('absensi_wali_kelas', JSON.stringify(state.waliKelas));
+            renderAll();
+            showToast('Semua data Wali Kelas (NIP & PIN) tersimpan!', 'success');
+        };
+
+        window.deleteWalas = function(cls) { delete state.waliKelas[cls]; localStorage.setItem('absensi_wali_kelas', JSON.stringify(state.waliKelas)); renderAll(); showToast(`Walas ${cls} dihapus`, 'info'); };
+
+        // Siswa
+        function renderStudentsTable() {
+            document.getElementById('studentsTableBody').innerHTML = state.students.map(s => `
+                <tr class="hover:bg-fuchsia-50/40">
+                    <td class="p-3 font-mono font-bold">${s.nisn}</td>
+                    <td class="p-3 font-extrabold">${s.name}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${s.className}</span></td>
+                    <td class="p-3 font-mono">${s.pin}</td>
+                    <td class="p-3 font-mono text-[11px]">${s.deviceId ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${s.deviceId}</span>` : '<span class="text-slate-400">Belum terikat</span>'}</td>
+                    <td class="p-3 text-right space-x-1">
+                        <button onclick="resetStudentDevice('${s.nisn}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-[10px]">Reset HP</button>
+                        <button onclick="deleteStudent('${s.nisn}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[10px]"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        document.getElementById('addStudentForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nisn = document.getElementById('stuNisn').value.trim(), name = document.getElementById('stuName').value.trim(), className = document.getElementById('stuClass').value.trim(), pin = document.getElementById('stuPin').value.trim() || '123456';
+            if (state.students.some(s => s.nisn === nisn)) { showToast('NISN sudah terdaftar!', 'error'); return; }
+            state.students.push({ nisn, name, className, pin, deviceId: '' });
+            localStorage.setItem('absensi_students', JSON.stringify(state.students));
+            document.getElementById('addStudentForm').reset(); document.getElementById('stuPin').value = '123456';
+            renderAll(); showToast('Siswa ditambahkan!', 'success');
+        });
+
+        window.resetStudentDevice = function(nisn) { const s = state.students.find(x => x.nisn === nisn); if (s) { s.deviceId = ''; localStorage.setItem('absensi_students', JSON.stringify(state.students)); renderStudentsTable(); showToast(`Device Lock ${nisn} direset!`, 'success'); } };
+        window.deleteStudent = function(nisn) { state.students = state.students.filter(s => s.nisn !== nisn); localStorage.setItem('absensi_students', JSON.stringify(state.students)); renderAll(); showToast('Siswa dihapus', 'info'); };
+        window.exportRecordsCSV = function() {
+            const rows = [['Tanggal', 'Waktu', 'NISN', 'Nama', 'Kelas', 'Jenis', 'Status', 'Jarak(m)', 'Keterangan']];
+            state.records.forEach(r => rows.push([r.date, r.time, r.nisn, r.studentName, r.className, r.type, r.status, r.distance, r.reason || '']));
+            const csv = rows.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `rekap-absensi-${getTodayLocal()}.csv`; a.click(); URL.revokeObjectURL(url);
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            if (sessionStorage.getItem('admin_logged_in') === '1') showDashboard();
+        });
+    </script>
+</body>
+</html>
